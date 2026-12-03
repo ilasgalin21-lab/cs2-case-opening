@@ -15,27 +15,38 @@
 <section class="view" id="upgrade"><h2 class="title">🎯 Апгрейдер</h2><div class="panel"><div class="stats"><span>Предметы в ставке: <b id="stakeCount">0</b></span><span>Стоимость скинов: <b id="stakeValue">0</b></span></div><div class="upgrid"><div class="slot" id="sourceSlot">Выбери один или несколько предметов</div><div class="arrow">➜</div><div class="slot" id="targetSlot">Выбери целевой скин</div></div><div class="targetrow"><label class="muted">Доплата монет</label><input class="field" id="cashStake" type="number" min="0" step="1" value="0" style="width:130px"><span class="muted">Цель</span><select class="select" id="targetSelect"></select></div><div class="filter-row"><button class="btn secondary small" data-mult="1.5">x1.5</button><button class="btn secondary small" data-mult="2">x2</button><button class="btn secondary small" data-mult="5">x5</button><button class="btn secondary small" data-mult="10">x10</button><button class="btn secondary small" data-mult="20">x20</button></div><div class="muted center" id="targetPrice"></div><div class="chance" id="chance">Выбери ставку</div><div class="meter"><div id="chanceBar"></div></div><div class="wheel-pointer"></div><div class="roulette-wheel" id="upgradeWheel"></div><div class="controls"><button class="btn" id="doUpgrade" disabled>ЗАПУСТИТЬ РУЛЕТКУ</button></div><div class="result" id="upgradeResult"><h3 id="upgradeOutcome"></h3><strong id="upgradeOutcomePrice"></strong><div class="muted" id="rollValue"></div></div></div><h3 class="title">Выбери предметы для ставки</h3><div class="inventory" id="upgradeInventory"></div></section>
 <section class="view" id="contracts"><h2 class="title">📜 Контракты Trade-Up</h2><p class="muted">Выбери от 3 до 10 любых скинов. Базовый возврат — около 85%; примерно в 15% случаев возможен редкий результат стоимостью 2–2.5x.</p><div class="panel"><div class="contract-slots" id="contractSlots"></div><div class="stats" id="contractStatus">Выбрано 0/10</div><div class="controls"><button class="btn green" id="makeContract" disabled>СОЗДАТЬ КОНТРАКТ</button><button class="btn secondary small" id="clearContract">Очистить</button></div></div><h3 class="title">Предметы инвентаря</h3><div class="inventory" id="contractInventory"></div></section>
 <section class="view" id="inventory"><div class="controls" style="justify-content:space-between"><h2 class="title">🎒 Инвентарь</h2><button class="btn green small" id="sellAll">Продать всё</button></div><div class="stats"><span>Предметов: <b id="count">0</b></span><span>Стоимость: <b id="total">0</b></span><span>Открыто кейсов: <b id="opened">0</b></span></div><div class="inventory" id="inventoryGrid"></div></section>
-</main><footer>CS2 UNIVERSE · НЕОФИЦИАЛЬНЫЙ ФАН-СИМУЛЯТОР<br>Локальный офлайн-фан-симулятор CS2 · SVG-иллюстрации генерируются внутри игры · Нет реальных платежей, ставок или вывода.</footer><div class="toast" id="toast"></div><div class="modal" id="rewardModal" aria-hidden="true"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="rewardName"><div class="pill">КЕЙС ОТКРЫТ</div><div class="skin-icon" id="rewardImage"></div><h2 id="rewardName">Предмет</h2><div class="muted" id="rewardMeta"></div><p><strong id="rewardPrice" style="font-size:24px;color:var(--gold)"></strong></p><div class="modal-actions"><button class="btn green" id="claimReward">Забрать в инвентарь</button><button class="btn secondary" id="sellReward">Продать</button></div><p class="muted">Закрытие окна также забирает предмет в инвентарь.</p></div></div>
+</main><footer>CS2 UNIVERSE · НЕОФИЦИАЛЬНЫЙ ФАН-СИМУЛЯТОР<br>Неофициальный фан-симулятор · оригинальные иконки Steam при доступности CDN · SVG-резерв работает офлайн · Нет реальных платежей или вывода.</footer><div class="toast" id="toast"></div><div class="modal" id="rewardModal" aria-hidden="true"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="rewardName"><div class="pill">КЕЙС ОТКРЫТ</div><div class="skin-icon" id="rewardImage"></div><h2 id="rewardName">Предмет</h2><div class="muted" id="rewardMeta"></div><p><strong id="rewardPrice" style="font-size:24px;color:var(--gold)"></strong></p><div class="modal-actions"><button class="btn green" id="claimReward">Забрать в инвентарь</button><button class="btn secondary" id="sellReward">Продать</button></div><p class="muted">Закрытие окна также забирает предмет в инвентарь.</p></div></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const fmt=n=>Math.max(0,Math.floor(Number(n)||0)).toLocaleString('ru-RU')+' 🪙';
 const rarityDefs={consumer:{name:'Ширпотреб',color:'#b0c3d9'},industrial:{name:'Промышленное',color:'#5e98d9'},milspec:{name:'Армейское',color:'#4b69ff'},restricted:{name:'Запрещённое',color:'#8847ff'},classified:{name:'Засекреченное',color:'#d32ce6'},covert:{name:'Тайное',color:'#eb4b4b'},gold:{name:'Ножи / перчатки',color:'#e4ae39'}};
 const designs=[
- ['Glock-18 | High Beam','milspec',80,'pistol'],['MP9 | Modest Threat','consumer',25,'rifle'],['P250 | Sand Dune','consumer',18,'pistol'],['M4A4 | Magnesium','industrial',140,'rifle'],['AK-47 | Elite Build','restricted',420,'ak'],['AWP | PAW','restricted',650,'awp'],['USP-S | Cortex','classified',1300,'pistol'],['MAC-10 | Disco Tech','classified',1700,'rifle'],['M4A1-S | Decimator','classified',2800,'rifle'],['AK-47 | Neon Revolution','covert',9000,'ak'],['Desert Eagle | Code Red','covert',12500,'pistol'],['AK-47 | The Empress','covert',28000,'ak'],['AWP | Neo-Noir','covert',35000,'awp'],['M4A1-S | Printstream','covert',52000,'rifle'],['USP-S | Kill Confirmed','covert',67000,'pistol'],['AWP | Dragon Lore','covert',4800000,'awp'],['AWP | Gungnir','covert',5000000,'awp'],['M4A4 | Howl','covert',4200000,'rifle'],['AK-47 | Wild Lotus','covert',3900000,'ak'],['★ Karambit | Doppler','gold',1200000,'karambit'],['★ Butterfly Knife | Fade','gold',1600000,'butterfly'],['★ Talon Knife | Marble Fade','gold',850000,'karambit'],['★ Sport Gloves | Vice','gold',950000,'glove'],['★ Specialist Gloves | Crimson Kimono','gold',1100000,'glove'],['★ Navaja Knife | Fade','gold',350000,'karambit'],['FAMAS | Mecha Industries','restricted',900,'rifle'],['UMP-45 | Exposure','milspec',110,'rifle'],['Glock-18 | Water Elemental','classified',2100,'pistol'],['AWP | Asiimov','covert',85000,'awp'],['AK-47 | Asiimov','covert',145000,'ak'],['★ Shadow Daggers | Doppler','gold',420000,'butterfly'],['★ Driver Gloves | King Snake','gold',600000,'glove']
+ ['P250 | Sand Dune','consumer',18,'pistol'],['Glock-18 | Candy Apple','industrial',65,'pistol'],['USP-S | Torque','milspec',120,'pistol'],['AK-47 | Safari Mesh','consumer',35,'ak'],['AWP | Safari Mesh','consumer',42,'awp'],['Desert Eagle | Blue Ply','consumer',55,'pistol'],['MP9 | Azure Zebra','industrial',90,'rifle'],
+ ['Glock-18 | Water Elemental','classified',2400,'pistol'],['AK-47 | Redline','classified',8500,'ak'],['AWP | Asiimov','covert',14500,'awp'],['M4A1-S | Printstream','covert',22000,'rifle'],['Desert Eagle | Blaze','restricted',12000,'pistol'],['USP-S | Kill Confirmed','covert',18000,'pistol'],['AK-47 | Vulcan','covert',16500,'ak'],['AWP | Neo-Noir','covert',15000,'awp'],['M4A4 | Neo-Noir','covert',17500,'rifle'],
+ ['AK-47 | Fire Serpent','covert',180000,'ak'],['M4A4 | Howl','covert',4200000,'rifle'],['AWP | Medusa','covert',280000,'awp'],['AWP | Dragon Lore','covert',4800000,'awp'],['AWP | Gungnir','covert',5000000,'awp'],['AK-47 | Wild Lotus','covert',3900000,'ak'],['AK-47 | Gold Arabesque','covert',250000,'ak'],
+ ['★ Karambit | Fade','gold',2200000,'karambit'],['★ Butterfly Knife | Doppler','gold',1800000,'butterfly'],['★ M9 Bayonet | Crimson Web','gold',900000,'karambit'],['★ Bayonet | Tiger Tooth','gold',750000,'karambit'],['★ Skeleton Knife | Fade','gold',1200000,'karambit'],['★ Sport Gloves | Vice','gold',950000,'glove'],['★ Sport Gloves | Pandora’s Box','gold',5000000,'glove'],['★ Specialist Gloves | Crimson Kimono','gold',3200000,'glove'],
+ ['AK-47 | Elite Build','restricted',420,'ak'],['AWP | PAW','restricted',650,'awp'],['USP-S | Cortex','classified',1300,'pistol'],['MAC-10 | Disco Tech','classified',1700,'rifle'],['M4A1-S | Decimator','classified',2800,'rifle'],['AK-47 | Neon Revolution','covert',9000,'ak'],['Desert Eagle | Code Red','covert',12500,'pistol'],['AK-47 | The Empress','covert',28000,'ak'],['M4A1-S | Printstream (StatTrak)','covert',65000,'rifle'],['FAMAS | Mecha Industries','restricted',900,'rifle'],['UMP-45 | Exposure','milspec',110,'rifle'],['M4A4 | Magnesium','industrial',140,'rifle'],['MP9 | Modest Threat','consumer',25,'rifle'],['Glock-18 | High Beam','milspec',80,'pistol'],['P250 | Asiimov','classified',2200,'pistol'],['Desert Eagle | Kumicho Dragon','classified',3800,'pistol'],['AWP | Fever Dream','classified',4800,'awp'],['M4A4 | The Emperor','covert',52000,'rifle'],['AK-47 | Bloodsport','covert',42000,'ak'],['USP-S | Orion','covert',58000,'pistol'],['AWP | Lightning Strike','covert',72000,'awp'],['★ Talon Knife | Marble Fade','gold',850000,'karambit'],['★ Navaja Knife | Fade','gold',350000,'karambit'],['★ Shadow Daggers | Doppler','gold',420000,'butterfly'],['★ Driver Gloves | King Snake','gold',600000,'glove'],['★ Hydra Gloves | Emerald','gold',280000,'glove'],['★ Hand Wraps | Cobalt Skulls','gold',510000,'glove'],['AK-47 | Ice Coaled','restricted',3400,'ak'],['M4A1-S | Blue Phosphor','covert',90000,'rifle'],['Glock-18 | Gamma Doppler','covert',135000,'pistol'],['USP-S | Printstream','covert',42000,'pistol'],['AWP | Containment Breach','covert',34000,'awp'],['AK-47 | Case Hardened','classified',18500,'ak']
 ];
 function svgFor(item){const n=item.name.toLowerCase(),color=(rarityDefs[item.rarity]||rarityDefs.milspec).color;let a='#f2bd55',b='#182536';if(n.includes('fade')||n.includes('градиент')){a='#ff5ea8';b='#ffd45c'}else if(n.includes('asiimov')){a='#ff7a27';b='#f4f4ed'}else if(n.includes('dragon lore')||n.includes('howl')||n.includes('wild lotus')||n.includes('gungnir')){a='#e7b64a';b='#762e24'}else if(n.includes('doppler')){a='#42c5ff';b='#8e2c91'}else if(n.includes('vice')){a='#ff4fa3';b='#41d7c2'}else {a=color;b='#182536'}
- const type=item.type||(/karambit|knife|нож/.test(n)?'karambit':/butterfly/.test(n)?'butterfly':/glove|перчат/.test(n)?'glove':/awp/.test(n)?'awp':/ak-47/.test(n)?'ak':/glock|usp|deagle|desert eagle|p250/.test(n)?'pistol':'rifle');
- let shape= type==='glove'?'<path d="M55 90V35q0-9 8-9t8 9v20-31q0-9 8-9t8 9v30-25q0-9 8-9t8 9v28-18q0-9 8-9t8 9v43q0 24-22 24H76Q55 106 55 90Z"/>':type==='karambit'?'<path d="M24 91Q45 23 125 23q35 0 48 24-35-12-55 13L75 103 51 115Z"/><path d="M28 90l35 25-12 13-38-25Z"/>':type==='butterfly'?'<path d="M20 35l60 36-25 43-45-36Zm160 0L120 71l25 43 45-36Z"/><rect x="91" y="61" width="18" height="65" rx="8"/>':type==='awp'?'<path d="M18 65h128l22-12 14 8v15l-16 8H18Z"/><path d="M42 63V45h42v20M110 65V42h35v22M54 82l20 0-8 38H52Z"/>':type==='ak'?'<path d="M14 62h125l30-13 12 9-17 20H14Z"/><path d="M48 77l26 0-5 39H50ZM128 76l22 0 12 37h-22Z"/><path d="M85 56V37h35v20"/>':type==='pistol'?'<path d="M30 45h126l18 13-18 17H30Z"/><path d="M74 73h42l-12 51H81Z"/><rect x="49" y="36" width="80" height="10" rx="4"/>':'<path d="M12 61h150l22-10 12 10-18 18H12Z"/><path d="M55 78h28l-8 40H58ZM135 77h24l12 36h-22Z"/><path d="M90 54V35h32v21"/>';
+ const type=item.type||(/case|кейс/.test(n)?'case':/karambit|knife|нож/.test(n)?'karambit':/butterfly/.test(n)?'butterfly':/glove|перчат/.test(n)?'glove':/awp/.test(n)?'awp':/ak-47/.test(n)?'ak':/glock|usp|deagle|desert eagle|p250/.test(n)?'pistol':'rifle');
+ let shape= type==='case'?'<rect x="42" y="22" width="136" height="104" rx="12"/><path d="M42 50h136M62 22v28m96-28v28M62 126V98m96 28V98" stroke="#fff" stroke-width="5" fill="none"/>':type==='glove'?'<path d="M55 90V35q0-9 8-9t8 9v20-31q0-9 8-9t8 9v30-25q0-9 8-9t8 9v28-18q0-9 8-9t8 9v43q0 24-22 24H76Q55 106 55 90Z"/>':type==='karambit'?'<path d="M24 91Q45 23 125 23q35 0 48 24-35-12-55 13L75 103 51 115Z"/><path d="M28 90l35 25-12 13-38-25Z"/>':type==='butterfly'?'<path d="M20 35l60 36-25 43-45-36Zm160 0L120 71l25 43 45-36Z"/><rect x="91" y="61" width="18" height="65" rx="8"/>':type==='awp'?'<path d="M18 65h128l22-12 14 8v15l-16 8H18Z"/><path d="M42 63V45h42v20M110 65V42h35v22M54 82l20 0-8 38H52Z"/>':type==='ak'?'<path d="M14 62h125l30-13 12 9-17 20H14Z"/><path d="M48 77l26 0-5 39H50ZM128 76l22 0 12 37h-22Z"/><path d="M85 56V37h35v20"/>':type==='pistol'?'<path d="M30 45h126l18 13-18 17H30Z"/><path d="M74 73h42l-12 51H81Z"/><rect x="49" y="36" width="80" height="10" rx="4"/>':'<path d="M12 61h150l22-10 12 10-18 18H12Z"/><path d="M55 78h28l-8 40H58ZM135 77h24l12 36h-22Z"/><path d="M90 54V35h32v21"/>';
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 145"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset=".52" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient><pattern id="p" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12L12 0" stroke="#fff" stroke-opacity=".12" stroke-width="3"/></pattern></defs><rect x="3" y="3" width="214" height="139" rx="16" fill="#101b29"/><circle cx="177" cy="35" r="45" fill="${a}" opacity=".12"/><g fill="url(#g)" stroke="#fff" stroke-opacity=".72" stroke-width="2" stroke-linejoin="round">${shape}</g><path d="M18 128H202" stroke="${a}" stroke-width="3" opacity=".8"/><rect x="3" y="3" width="214" height="139" rx="16" fill="url(#p)"/><text x="110" y="137" text-anchor="middle" font-size="8" fill="#dcecff" opacity=".8">CS2 • ${type.toUpperCase()}</text></svg>`;
  return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);}
-const db=designs.map(([name,rarity,price,type],i)=>({id:'db'+i,name,rarity,price,type,image:null}));db.forEach(x=>x.image=svgFor(x));
-const caseDefs=[['Бомж-кейс',50],['Стартовый',100],['Армейский',250],['Пистолетный',500],['Запрещенный',1000],['Засекреченный',2000],['Тайный',3500],['Снайперский',5000],['Штурмовой',8000],['Охотничий',12000],['Перчаточный',20000],['Ножевой Старт',35000],['Золотой Картель',50000],['Киберпанк',75000],['Хищные воды',100000],['Cobblestone',150000],['Элитный Допплер',250000],['Королевский',400000],['Миллионерский',700000],['Кейс Богов',1000000]];
-const cases=caseDefs.map(([name,price],i)=>({id:i,name,price,type:i===10?'glove':i===11||i===16?'knife':'case'}));
+const verifiedSteamImages={
+ 'AK-47 | Redline':'https://community.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0POlPPNSI_-RHGavzedxuPUnFniykEtzsWWBzoyuIiifaAchDZUjTOZe4RC_w4buM-6z7wzbgokUyzK-0H08hRGDMA',
+ 'AK-47 | Fire Serpent':'https://community.akamai.steamstatic.com/economy/image/-9a81dlWLwKGZZLQHTxDZ7I56KU0Zwwo4NUX4oFJZEHLbXH5ApeO4YmlhxYQknCRvCo04DEVlxkKgpot7HxfDhjxszOeC9H_9mkhIWFg8j1OO-GqWlD6dN-teTE8YXghRq2-UpoazrzIYPDewdtY1jSrwDqkL2905C7uZvAyXA26Ckj4SvenkPin1gSOWBtMceQ',
+ '★ Karambit | Fade':'https://community.akamai.steamstatic.com/economy/image/-9a81dlWLwJ2UUGcVs_nsVtzdOEdtWwKGZZLQHTxDZ7I56KU0Zwwo4NUX4oFJZEHLbXH5ApeO4YmlhxYQknCRvCo04DEVlxkKgpovbSsLQJf2PLacDBA5ciJlYG0kfbwNoTdn2xZ_Isn3uyTpN7zjlHt-ENsZjumcoCUJAZqaV_QqVa9xL3thsC-tZyYznIypGB8sly_Gx3i'
+};
+const db=designs.map(([name,rarity,price,type],i)=>({id:'db'+i,name,rarity,price,type,image:null,imageUrl:verifiedSteamImages[name]||null}));db.forEach(x=>x.image=svgFor(x));
+const caseDefs=[
+ ['Бомж-кейс · Грёзы и кошмары','Dreams & Nightmares Case',50],['Стартовый · Революция','Revolution Case',100],['Армейский · Гремучий','Snakebite Case',250],['Пистолетный · Призма','Prisma Case',500],['Запрещенный · Разлом','Fracture Case',1000],['Засекреченный · Спектр 2','Spectrum 2 Case',2000],['Тайный · Операция Гидра','Operation Hydra Case',3500],['Снайперский · Браво','Operation Bravo Case',5000],['Штурмовой · CS:GO Weapon Case','CS:GO Weapon Case',8000],['Охотничий · Huntsman','Huntsman Weapon Case',12000],['Перчаточный · Glove Case','Glove Case',20000],['Ножевой Старт · Chroma','Chroma Case',35000],['Золотой Картель · Breakout','Operation Breakout Weapon Case',50000],['Киберпанк · Danger Zone','Danger Zone Case',75000],['Хищные воды · Clutch','Clutch Case',100000],['Cobblestone · сувенирный','Cobblestone Souvenir Package',150000],['Элитный Допплер · Gamma','Gamma Case',250000],['Королевский · Phoenix','Operation Phoenix Weapon Case',400000],['Миллионерский · CS:GO 2','CS:GO Weapon Case 2',700000],['Кейс Богов · eSports 2013','eSports 2013 Case',1000000]
+];
+const cases=caseDefs.map(([name,marketName,price],i)=>({id:i,name,marketName,price,type:i===10?'glove':i===11||i===16?'knife':'case',imageUrl:null}));
 const clickCosts=[25,60,130,280,600,1200,2500,5000,10000,22000,45000,90000,180000,350000,700000],clickAdds=[2,3,5,8,12,18,28,45,70,110,170,260,400,650,1000];
 let state;try{const saved=JSON.parse(localStorage.getItem('cs2_universe_offline_v8')||'null');state=saved&&Array.isArray(saved.items)?{cash:Math.max(0,+saved.cash||0),items:saved.items,opened:+saved.opened||0,clickLevel:clamp(+saved.clickLevel||0,0,15)}:{cash:250,items:[],opened:0,clickLevel:0}}catch(e){state={cash:250,items:[],opened:0,clickLevel:0}}
 // Normalize older saves so every owned item has a local, self-contained SVG image.
-state.items=state.items.map((x,i)=>{const known=db.find(s=>s.name===x.name)||db[i%db.length];const rarity=x.rarity||known.rarity;const obj={...known,...x,rarity,price:Math.max(1,Number(x.price)||known.price)};obj.image=svgFor(obj);return obj});
+state.items=state.items.map((x,i)=>{const known=db.find(s=>s.name===x.name)||db[i%db.length];const rarity=x.rarity||known.rarity;const obj={...known,...x,rarity,price:Math.max(1,Number(x.price)||known.price)};obj.image=svgFor(obj);obj.imageUrl=x.imageUrl||verifiedSteamImages[obj.name]||null;return obj});
 let chosen=cases[0],stakeIds=[],contract=[],busy=false,pendingDrop=null,toastTimer=null;
 function persist(){try{localStorage.setItem('cs2_universe_offline_v8',JSON.stringify(state))}catch(e){toast('Хранилище переполнено: экспортируйте/очистите инвентарь')}}
 function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
@@ -45,9 +56,106 @@ function clickPower(){return 2+clickAdds.slice(0,state.clickLevel).reduce((a,b)=
 function renderClicker(){ $('clickPower').textContent=clickPower();$('clickStat').textContent=clickPower();$('clickLevel').textContent=state.clickLevel+'/15';const root=$('clickUpgrades');root.replaceChildren();clickCosts.forEach((cost,i)=>{const b=document.createElement('button');b.className='upgrade-buy';b.disabled=i!==state.clickLevel||state.cash<cost;b.innerHTML=`Уровень ${i+1}<b>+${clickAdds[i]} за клик</b><small>${fmt(cost)} · ${i<state.clickLevel?'Куплено':i===state.clickLevel?'Доступно':'Сначала предыдущий'}</small>`;b.onclick=()=>{if(i!==state.clickLevel||state.cash<cost)return;state.cash-=cost;state.clickLevel++;refreshStats();renderClicker()};root.append(b)})}
 function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
 function chooseDrop(c){let roll=Math.random(),mult=roll<.70?.2+Math.random()*.2:roll<.93?.8+Math.random()*.4:roll<.99?2+Math.random()*2:10+Math.random()*15;let desired=c.price*mult;let pool=db.filter(x=>c.type==='glove'?x.type==='glove':c.type==='knife'?['karambit','butterfly'].includes(x.type):true);if(!pool.length)pool=db;pool=pool.slice().sort((a,b)=>Math.abs(a.price-desired)-Math.abs(b.price-desired)).slice(0,Math.min(7,pool.length));let base=pick(pool);return{...base,id:'item-'+Date.now()+'-'+Math.random().toString(36).slice(2),price:Math.max(1,Math.round(desired)),wear:pick(['FN','MW','FT','WW','BS']),float:Math.random(),time:Date.now(),image:svgFor(base)}}
-function imageEl(item){const img=document.createElement('img');img.alt=item.name;img.src=item.image||svgFor(item);img.onerror=()=>{img.onerror=null;img.src=svgFor(item)};return img}
+function imageEl(item){
+ const img=document.createElement('img');img.alt=item.name||'CS2 item';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+ const dbMatch=typeof db!=='undefined'?db.find(x=>x.name===item.name):null;
+ img.src=item.imageUrl||verifiedSteamImages[item.name]||(dbMatch&&dbMatch.imageUrl)||item.image||(dbMatch&&dbMatch.image)||svgFor(item);
+ img.onerror=()=>{img.onerror=null;img.src=svgFor(item)};return img;
+}
+// Используем тот же проверенный источник, что и в первой версии симулятора:
+// ByMykel CS:GO API отдаёт прямые URL картинок предметов и кейсов.
+// Загрузка выполняется в фоне — интерфейс и все игровые механики доступны сразу.
+async function enrichSteamImages(){
+ // Официальный публичный JSON-каталог ByMykel для CS2. Сначала используем
+ // основной raw.githubusercontent.com, затем старый GitHub Pages endpoint.
+ const bases=[
+  'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/',
+  'https://bymykel.github.io/CSGO-API/api/en/'
+ ];
+ const cacheKey='cs2_universe_image_urls_v2';
+ const normalize=value=>String(value||'').toLowerCase()
+  .normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+  .replace(/™/g,'').replace(/[★☆]/g,'')
+  .replace(/\bstattrak\s*/g,'').replace(/\bsouvenir\s*/g,'')
+  .replace(/\s*\((factory new|minimal wear|field-tested|well-worn|battle-scarred)\)\s*/g,' ')
+  .replace(/[’']/g,"'").replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
+ const imageOf=x=>x&&(typeof x.image==='string'?x.image:typeof x.icon==='string'?x.icon:'');
+ const valid=u=>typeof u==='string'&&/^https?:\/\//i.test(u);
+ const imageMap=new Map();
+ const add=(name,url)=>{if(!valid(url)||!name)return;const key=normalize(name);if(key&&!imageMap.has(key))imageMap.set(key,url)};
+ const addRecord=x=>{
+  if(!x)return;const url=imageOf(x);if(!valid(url))return;
+  [x.name,x.market_hash_name,x.marketName,x.name_original].forEach(n=>add(n,url));
+ };
+ // Короткий кэш только ссылок (не сами большие JSON-файлы): повторный запуск мгновенный.
+ try{
+  const saved=JSON.parse(localStorage.getItem(cacheKey)||'null');
+  if(saved&&saved.v===2&&Date.now()-saved.time<14*24*60*60*1000){
+   Object.entries(saved.items||{}).forEach(([k,v])=>{if(valid(v))imageMap.set(k,v)});
+  }
+ }catch(e){}
+ const fetchFile=async file=>{
+  let lastError;
+  for(const base of bases){
+   const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),9000);
+   try{
+    const response=await fetch(base+file,{signal:controller.signal,cache:'force-cache',mode:'cors'});
+    if(!response.ok)throw new Error('HTTP '+response.status+' '+file);
+    const data=await response.json();if(!Array.isArray(data))throw new Error('Неверный формат '+file);
+    return data;
+   }catch(error){lastError=error}finally{clearTimeout(timer)}
+  }
+  throw lastError||new Error('Не удалось получить '+file);
+ };
+ let crates=[],skins=[],crateError=null,skinError=null;
+ // Кейсы и их вложенные предметы грузятся отдельно от полного списка скинов.
+ const cratePromise=fetchFile('crates.json').then(x=>crates=x).catch(e=>crateError=e);
+ const skinPromise=fetchFile('skins.json').then(x=>skins=x).catch(e=>skinError=e);
+ await Promise.all([cratePromise,skinPromise]);
+ crates.forEach(c=>{
+  addRecord(c);
+  (Array.isArray(c?.contains)?c.contains:[]).forEach(addRecord);
+  (Array.isArray(c?.contains_rare)?c.contains_rare:[]).forEach(addRecord);
+ });
+ skins.forEach(addRecord);
+ // В API название кейса может быть в name или market_hash_name.
+ let caseCount=0;
+ cases.forEach(c=>{
+  const target=normalize(c.marketName||c.name);
+  const found=crates.find(x=>[x.name,x.market_hash_name,x.name_original].some(n=>normalize(n)===target));
+  const url=(found&&imageOf(found))||imageMap.get(target);
+  if(valid(url)){c.imageUrl=url;caseCount++}
+ });
+ let skinCount=0;
+ db.forEach(item=>{
+  const key=normalize(item.name);
+  let url=imageMap.get(key);
+  // Дополнительные варианты названий на случай различий в префиксе ножа/оружия.
+  if(!url&&item.name.startsWith('★ '))url=imageMap.get(normalize(item.name.slice(2)));
+  if(!url&&item.name.includes(' | '))url=imageMap.get(normalize(item.name.replace(' | ',' ')));
+  if(url){item.imageUrl=url;skinCount++}
+ });
+ state.items.forEach(item=>{
+  const key=normalize(item.name);const url=imageMap.get(key)||verifiedSteamImages[item.name];
+  if(url)item.imageUrl=url;
+ });
+ try{
+  const cached={};imageMap.forEach((v,k)=>cached[k]=v);
+  localStorage.setItem(cacheKey,JSON.stringify({v:2,time:Date.now(),items:cached}));
+ }catch(e){}
+ if(skinCount||caseCount){
+  $('apiStatus').textContent='● CS2: изображения найдены · скины '+skinCount+'/'+db.length+' · кейсы '+caseCount+'/'+cases.length;
+  $('apiStatus').style.color='var(--green)';
+  renderCases();renderInventory();renderUpgrade();if(chosen)selectCase(chosen);
+ }else{
+  const reason=crateError&&skinError?'GitHub API недоступен': 'API ответил, но совпадения не найдены';
+  $('apiStatus').textContent='● '+reason+' · работают резервные изображения';
+  $('apiStatus').style.color='var(--gold)';
+  console.warn('Каталог CS2 не сопоставил изображения:',{crateError,skinError,crates:crates.length,skins:skins.length});
+ }
+}
 function tile(x){const d=document.createElement('div');d.className='skin-tile';const icon=document.createElement('div');icon.className='skin-icon';icon.append(imageEl(x));const name=document.createElement('b');name.textContent=x.name;const price=document.createElement('small');price.textContent=fmt(x.price);const bar=document.createElement('div');bar.className='raritybar';bar.style.background=rarityColor(x);d.append(icon,name,price,bar);return d}
-function renderCases(){const root=$('caseGrid');root.replaceChildren();cases.forEach(c=>{const d=document.createElement('div');d.className='case'+(c===chosen?' active':'');const tag=document.createElement('span');tag.className='tag';tag.textContent='КЕЙС '+String(c.id+1).padStart(2,'0');const art=document.createElement('div');art.className='caseart';art.append(imageEl({name:c.name,type:c.type,rarity:'gold'}));const h=document.createElement('h3');h.textContent=c.name;const p=document.createElement('div');p.className='price';p.textContent=fmt(c.price);d.append(tag,art,h,p);d.onclick=()=>selectCase(c);root.append(d)})}
+function renderCases(){const root=$('caseGrid');root.replaceChildren();cases.forEach(c=>{const d=document.createElement('div');d.className='case'+(c===chosen?' active':'');const tag=document.createElement('span');tag.className='tag';tag.textContent='КЕЙС '+String(c.id+1).padStart(2,'0');const art=document.createElement('div');art.className='caseart';art.append(imageEl({name:c.name,marketName:c.marketName,type:'case',rarity:'gold',imageUrl:c.imageUrl}));const h=document.createElement('h3');h.textContent=c.name;const p=document.createElement('div');p.className='price';p.textContent=fmt(c.price);d.append(tag,art,h,p);d.onclick=()=>selectCase(c);root.append(d)})}
 function selectCase(c){if(busy)return;chosen=c;$('caseName').textContent=c.name;$('casePrice').textContent='Цена открытия: '+fmt(c.price);$('caseResult').classList.remove('show');renderCases();const t=$('caseTrack');t.replaceChildren();for(let i=0;i<10;i++)t.append(tile(chooseDrop(chosen)));t.style.transition='none';t.style.transform='translateX(0)'}
 function openRewardModal(drop){pendingDrop=drop;$('rewardImage').replaceChildren(imageEl(drop));$('rewardName').textContent=drop.name;$('rewardMeta').textContent=(rarityDefs[drop.rarity]?.name||'Скин')+' · '+(drop.wear||'FT')+' · Float '+(drop.float||0).toFixed(4);$('rewardPrice').textContent=fmt(drop.price);$('sellReward').textContent='Продать за '+fmt(drop.price);$('rewardModal').classList.add('show');$('rewardModal').setAttribute('aria-hidden','false')}
 function claimPending(){if(!pendingDrop)return;state.items.unshift(pendingDrop);state.opened++;pendingDrop=null;persist();$('rewardModal').classList.remove('show');$('rewardModal').setAttribute('aria-hidden','true');renderInventory();refreshStats();toast('Предмет добавлен в инвентарь')}
@@ -68,7 +176,8 @@ function makeContract(){const arr=contract.map(id=>state.items.find(x=>x.id===id
 function showView(id){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));if(id==='upgrade')renderUpgrade();if(id==='contracts')renderContracts()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showView(b.dataset.view));$('clickButton').onclick=()=>{state.cash+=clickPower();refreshStats();renderClicker()};$('openCase').onclick=openCase;$('targetSelect').onchange=renderUpgrade;$('cashStake').oninput=renderUpgrade;$('doUpgrade').onclick=doUpgrade;$('makeContract').onclick=makeContract;$('clearContract').onclick=()=>{contract=[];renderContracts()};$('sellAll').onclick=()=>{if(!state.items.length)return toast('Инвентарь пуст');state.cash+=state.items.reduce((s,x)=>s+x.price,0);state.items=[];stakeIds=[];contract=[];renderInventory();toast('Все предметы проданы')};document.querySelectorAll('[data-mult]').forEach(b=>b.onclick=()=>{const z=calcUpgrade(),min=Math.ceil(z.value*Number(b.dataset.mult)),sorted=db.map((x,i)=>({x,i})).filter(o=>o.x.price>=min).sort((a,b)=>a.x.price-b.x.price);if(!sorted.length)return toast('Нет подходящей цели');$('targetSelect').value=String(sorted[0].i);renderUpgrade()});
 $('claimReward').onclick=claimPending;$('sellReward').onclick=sellPending;$('rewardModal').addEventListener('click',e=>{if(e.target===$('rewardModal'))claimPending()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pendingDrop)claimPending()});
-function renderAll(){ $('apiStatus').textContent='Офлайн · локальная база';$('apiStatus').style.color='var(--green)';renderTargetSelect();renderClicker();renderCases();selectCase(cases[0]);renderInventory();refreshStats()}
+function renderAll(){ $('apiStatus').textContent='Запуск мгновенный · локальная база';$('apiStatus').style.color='var(--green)';renderTargetSelect();renderClicker();renderCases();selectCase(cases[0]);renderInventory();refreshStats()}
 renderAll();
+enrichSteamImages();
 
 </script></body></html>
