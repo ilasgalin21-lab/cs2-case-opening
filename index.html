@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10151d">
+<title>CS2 Case Opening — Simulator</title>
+<style>
+:root{
+  --bg:#0e131b;--panel:#171f2b;--panel2:#202b39;--line:#303d4e;
+  --text:#edf3fa;--muted:#91a0b2;--blue:#55adff;--gold:#f2bd55;
+  --green:#51d69a;--red:#f06470;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--text);font-family:Inter,"Segoe UI",Arial,sans-serif;
+ background:radial-gradient(ellipse at 50% -18%,#28415b 0,transparent 52%),var(--bg)}
+button,select{font:inherit}button{cursor:pointer;transition:.18s}
+button:disabled{opacity:.55;cursor:not-allowed}
+header{height:70px;padding:0 max(18px,calc((100% - 1220px)/2));display:flex;align-items:center;justify-content:space-between;
+ background:#0d1219ed;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;backdrop-filter:blur(14px)}
+.logo{font-weight:950;letter-spacing:1px;font-size:20px}.logo span{color:var(--blue)}
+.header-right{display:flex;align-items:center;gap:10px}
+.balance{padding:10px 14px;border:1px solid #465466;background:#202a36;border-radius:9px;color:var(--gold);font-weight:850}
+.add-money{padding:11px 15px;border-radius:9px;background:var(--green);color:#092219;font-weight:900}
+main{max-width:1220px;margin:auto;padding:32px 20px 65px}
+.hero{text-align:center;margin-bottom:28px}.hero h1{font-size:clamp(28px,5vw,43px);margin:0 0 8px;font-weight:950;letter-spacing:1px}
+.hero h1 span{color:var(--blue)}.hero p{margin:0;color:var(--muted)}
+.api-status{font-size:12px;color:var(--muted);margin-top:12px}.api-status.ok{color:var(--green)}.api-status.warn{color:var(--gold)}
+.section-title{font-size:21px;margin:30px 0 15px;font-weight:850}
+.cases{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.case-card{min-width:0;padding:14px;background:linear-gradient(145deg,#202b39,#151c26);border:1px solid var(--line);border-radius:13px;text-align:center;cursor:pointer;position:relative;transition:.2s}
+.case-card:hover{transform:translateY(-3px);border-color:var(--blue)}.case-card.active{border-color:var(--blue);box-shadow:0 0 20px #55adff25}
+.case-card img{width:100%;height:112px;object-fit:contain;filter:drop-shadow(0 8px 10px #0008)}
+.case-card h3{font-size:13px;min-height:32px;margin:9px 0 6px}.case-card p{color:var(--gold);font-weight:850;margin:0}
+.tag{position:absolute;top:8px;left:8px;padding:4px 7px;border-radius:4px;background:#30465d;color:#d4eaff;font-size:9px;font-weight:800}
+.opening{margin-top:26px;padding:22px;background:linear-gradient(145deg,#202a37,#151c25);border:1px solid var(--line);border-radius:16px}
+.selected{text-align:center}.selected h2{margin:0 0 5px;font-size:22px}.selected p{margin:0;color:var(--muted);font-size:13px}
+.roulette-wrap{height:205px;overflow:hidden;position:relative;margin:20px 0;background:#0a1017;border:1px solid #3b4b5e;border-radius:11px;contain:paint}
+.roulette-wrap:before,.roulette-wrap:after{content:"";position:absolute;z-index:3;top:0;height:100%;width:13%;pointer-events:none}
+.roulette-wrap:before{left:0;background:linear-gradient(90deg,#0a1017,transparent)}
+.roulette-wrap:after{right:0;background:linear-gradient(270deg,#0a1017,transparent)}
+.marker{position:absolute;z-index:5;left:50%;top:0;height:100%;width:2px;background:var(--gold);box-shadow:0 0 13px var(--gold);pointer-events:none}
+.marker:before{content:"";position:absolute;top:0;left:-6px;border-left:7px solid transparent;border-right:7px solid transparent;border-top:12px solid var(--gold)}
+.roulette{display:flex;align-items:center;gap:8px;height:100%;width:max-content;transform:translate3d(0,0,0);will-change:transform}
+.skin-card{flex:0 0 145px;height:165px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:9px;overflow:hidden;border:1px solid #3b4552;border-radius:8px;background:#202936}
+.skin-card img{width:120px;height:100px;object-fit:contain}.skin-name{font-size:10px;line-height:1.3;text-align:center;margin-top:5px;color:#e2e8ef}
+.rarity-line{position:absolute;bottom:0;left:0;width:100%;height:4px}
+.controls{display:flex;justify-content:center;align-items:center;gap:11px;flex-wrap:wrap}
+.quantity,.sort{padding:12px;background:#111a25;color:white;border:1px solid var(--line);border-radius:8px}
+.open-btn{padding:14px 35px;border-radius:9px;background:linear-gradient(135deg,#55adff,#2675cb);color:white;font-weight:950;box-shadow:0 5px 20px #2988e544}
+.open-btn:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-2px)}
+.hint{text-align:center;color:var(--muted);font-size:12px;margin-top:14px}
+.result{display:none;margin-top:19px;padding:17px;text-align:center;border:1px solid var(--line);border-radius:12px;background:#111923}
+.result.show{display:block;animation:pop .35s ease}@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.result img{width:175px;height:125px;object-fit:contain}.result h2{margin:7px 0}.result-price{font-size:20px;font-weight:900;color:var(--gold);margin:8px}
+.rarity-label{display:inline-block;padding:5px 10px;border-radius:5px;font-size:12px;font-weight:850;margin:5px}
+.odds{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+.odds-item{padding:12px 6px;text-align:center;background:#171f2a;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:11px}
+.odds-item strong{display:block;color:white;font-size:16px;margin-bottom:4px}
+.inventory-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.inventory-tools{display:flex;gap:8px}.sell-all{padding:10px 14px;border-radius:7px;background:#30483d;color:#9af0bd;font-weight:850}
+.inventory-stats{display:flex;gap:18px;flex-wrap:wrap;margin:11px 0 16px;color:var(--muted);font-size:13px}
+.inventory-stats strong{color:white}.inventory{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.inventory-card{min-width:0;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.inventory-card img{width:100%;height:102px;object-fit:contain}.inventory-card h4{font-size:12px;line-height:1.35;min-height:31px;margin:7px 0}
+.inventory-card .wear{font-size:10px;color:var(--muted);margin:5px 0}.inventory-card .price{font-size:13px;font-weight:900;color:var(--gold)}
+.inventory-card button{width:100%;padding:9px;margin-top:9px;border-radius:6px;background:#344d40;color:#a0f1c0;font-weight:850}
+.empty{grid-column:1/-1;text-align:center;padding:38px;border:1px dashed var(--line);border-radius:10px;color:var(--muted)}
+footer{text-align:center;padding:28px;color:#748195;font-size:11px}
+.toast{position:fixed;z-index:100;bottom:22px;left:50%;transform:translate(-50%,90px);opacity:0;transition:.25s;background:#273748;border:1px solid #52677c;padding:12px 18px;border-radius:9px;max-width:90%;text-align:center;box-shadow:0 8px 25px #0008}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:850px){.cases,.inventory{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){header{height:62px;padding:0 11px}.logo{font-size:15px}.balance{font-size:12px;padding:9px}.add-money{font-size:12px;padding:10px}main{padding:24px 12px 48px}.cases,.inventory{grid-template-columns:repeat(2,minmax(0,1fr))}.case-card img{height:92px}.opening{padding:13px}.roulette-wrap{height:180px}.skin-card{flex-basis:125px}.skin-card img{width:100px;height:90px}.odds{grid-template-columns:repeat(2,1fr)}.odds-item:last-child{grid-column:1/-1}.open-btn{padding:13px 22px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">CS2 <span>CASE OPENING</span></div>
+  <div class="header-right">
+    <div class="balance">💰 <span id="balance">$1000.00</span></div>
+    <button class="add-money" id="addMoney">+50$</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>OPEN YOUR <span>LUCK</span></h1>
+    <p>Открывай кейсы, собирай редкие скины и пополняй коллекцию.</p>
+    <div class="api-status" id="apiStatus">Подключение каталога предметов…</div>
+  </section>
+
+  <h2 class="section-title">📦 Выбери кейс</h2>
+  <section class="cases" id="cases"></section>
+
+  <section class="opening">
+    <div class="selected">
+      <h2 id="selectedName">Загрузка кейсов…</h2>
+      <p id="selectedPrice">Стоимость открытия: —</p>
+    </div>
+    <div class="roulette-wrap">
+      <div class="marker"></div>
+      <div class="roulette" id="roulette"></div>
+    </div>
+    <div class="controls">
+      <select class="quantity" id="quantity" aria-label="Количество кейсов">
+        <option value="1">1 кейс</option>
+      </select>
+      <button class="open-btn" id="openBtn">ОТКРЫТЬ КЕЙС</button>
+    </div>
+    <div class="hint">Выпавший предмет определяется случайно до начала прокрутки.</div>
+    <div class="result" id="result">
+      <div style="color:var(--gold);font-weight:900;letter-spacing:2px">★ ВЫПАВШИЙ ПРЕДМЕТ ★</div>
+      <img id="resultImage" alt="Выпавший скин">
+      <h2 id="resultName"></h2>
+      <div id="resultRarity"></div>
+      <div id="resultWear" style="color:var(--muted);font-size:13px"></div>
+      <div class="result-price" id="resultPrice"></div>
+    </div>
+  </section>
+
+  <h2 class="section-title">🎯 Шансы выпадения</h2>
+  <div class="odds">
+    <div class="odds-item"><strong style="color:#4b9bff">79.92%</strong>Армейское</div>
+    <div class="odds-item"><strong style="color:#a46bff">15.98%</strong>Запрещённое</div>
+    <div class="odds-item"><strong style="color:#e45de7">3.20%</strong>Засекреченное</div>
+    <div class="odds-item"><strong style="color:#f04d58">0.64%</strong>Тайное</div>
+    <div class="odds-item"><strong style="color:#f4bd45">0.26%</strong>Нож / Перчатки</div>
+  </div>
+
+  <div class="inventory-head">
+    <h2 class="section-title">🎒 Мой инвентарь</h2>
+    <div class="inventory-tools">
+      <select class="sort" id="sort">
+        <option value="new">Сначала новые</option>
+        <option value="price">По цене ↓</option>
+        <option value="rarity">По редкости</option>
+      </select>
+      <button class="sell-all" id="sellAll">Продать всё</button>
+    </div>
+  </div>
+  <div class="inventory-stats">
+    <span>Предметов: <strong id="itemCount">0</strong></span>
+    <span>Стоимость: <strong id="inventoryValue">$0.00</strong></span>
+  </div>
+  <div class="inventory" id="inventory"></div>
+</main>
+
+<footer>CS2 CASE OPENING SIMULATOR · НЕОФИЦИАЛЬНЫЙ ФАН-ПРОЕКТ<br><br>Виртуальная валюта не имеет реальной стоимости. Торговля и вывод в Steam не поддерживаются.</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+
+const API = "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en";
+const FALLBACK_CASES = [
+  {id:"kilowatt",name:"Kilowatt Case",price:95,image:"https://raw.githubusercontent.com/ByMykel/counter-strike-image-tracker/main/static/panorama/images/econ/weapon_cases/crate_community_30_png.png",contains:[],contains_rare:[]},
+  {id:"snakebite",name:"Snakebite Case",price:65,image:"https://raw.githubusercontent.com/ByMykel/counter-strike-image-tracker/main/static/panorama/images/econ/weapon_cases/crate_community_26_png.png",contains:[],contains_rare:[]},
+  {id:"prisma",name:"Prisma Case",price:80,image:"https://raw.githubusercontent.com/ByMykel/counter-strike-image-tracker/main/static/panorama/images/econ/weapon_cases/crate_community_23_png.png",contains:[],contains_rare:[]},
+  {id:"bravo",name:"Operation Bravo Case",price:150,image:"https://raw.githubusercontent.com/ByMykel/counter-strike-image-tracker/main/static/panorama/images/econ/weapon_cases/crate_operation_bravo_png.png",contains:[],contains_rare:[]},
+  {id:"revolution",name:"Revolution Case",price:110,image:"https://raw.githubusercontent.com/ByMykel/counter-strike-image-tracker/main/static/panorama/images/econ/weapon_cases/crate_community_31_png.png",contains:[],contains_rare:[]}
+];
+const CASE_PRICES = {"Kilowatt Case":95,"Snakebite Case":65,"Prisma Case":80,"Operation Bravo Case":150,"Revolution Case":110};
+const ODDS = [
+  {id:"blue",chance:79.92,color:"#4b9bff",name:"Армейское"},
+  {id:"purple",chance:15.98,color:"#a46bff",name:"Запрещённое"},
+  {id:"pink",chance:3.20,color:"#e45de7",name:"Засекреченное"},
+  {id:"red",chance:.64,color:"#f04d58",name:"Тайное"},
+  {id:"gold",chance:.26,color:"#f4bd45",name:"Нож / Перчатки"}
+];
+const WEARS = [
+  {name:"Factory New",short:"FN",min:0,max:.07},
+  {name:"Minimal Wear",short:"MW",min:.07,max:.15},
+  {name:"Field-Tested",short:"FT",min:.15,max:.38},
+  {name:"Well-Worn",short:"WW",min:.38,max:.45},
+  {name:"Battle-Scarred",short:"BS",min:.45,max:1}
+];
+const RANK = {blue:1,purple:2,pink:3,red:4,gold:5};
+const $ = id => document.getElementById(id);
+let cases = [];
+let selectedCase = null;
+let spinning = false;
+let audioContext = null;
+let toastTimer = null;
+let state = loadState();
+
+function loadState(){
+  try{
+    const s = JSON.parse(localStorage.getItem("cs2_case_simulator_v2"));
+    if(s && typeof s === "object"){
+      return {
+        balance:Number.isFinite(s.balance)?s.balance:1000,
+        inventory:Array.isArray(s.inventory)?s.inventory:[],
+        opened:Number.isFinite(s.opened)?s.opened:0
+      };
+    }
+  }catch(e){console.warn("Не удалось прочитать сохранение",e);}
+  return {balance:1000,inventory:[],opened:0};
+}
+function saveState(){
+  try{localStorage.setItem("cs2_case_simulator_v2",JSON.stringify(state));}
+  catch(e){console.warn("Не удалось сохранить прогресс",e);}
+}
+function money(n){return "$"+Number(n).toFixed(2);}
+function updateBalance(){
+  $("balance").textContent=money(state.balance);
+  $("itemCount").textContent=state.inventory.length;
+  $("inventoryValue").textContent=money(state.inventory.reduce((s,x)=>s+x.price,0));
+  saveState();
+}
+function imageUrl(item){return item?.image || item?.icon || "";}
+function setImage(img,url,alt){
+  img.alt=alt||"CS2 item";
+  img.onerror=()=>{
+    img.onerror=null;
+    img.style.display="none";
+    const ph=document.createElement("div");
+    ph.textContent="🔫";
+    ph.style.cssText="height:95px;display:flex;align-items:center;justify-content:center;font-size:42px;color:#8294a8";
+    img.parentElement.appendChild(ph);
+  };
+  if(url) img.src=url;
+  else img.dispatchEvent(new Event("error"));
+}
+async function fetchJSON(url){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),12000);
+  try{
+    const response=await fetch(url,{signal:controller.signal,cache:"no-cache"});
+    if(!response.ok) throw new Error("HTTP "+response.status);
+    return await response.json();
+  }finally{clearTimeout(timer);}
+}
+async function loadDatabase(){
+  // Сначала сразу показываем рабочие резервные кейсы — экран не остаётся пустым,
+  // даже если пользователь открыл HTML напрямую через file:// без доступа к API.
+  cases = FALLBACK_CASES.map(c => ({...c}));
+  renderCases();
+  selectCase(cases[0]);
+
+  try{
+    const crates = await fetchJSON(API + "/crates.json");
+    if(!Array.isArray(crates)) throw new Error("Некорректный ответ crates.json");
+
+    const wanted = Object.keys(CASE_PRICES);
+    const loaded = wanted.map(name => {
+      const c = crates.find(x => x.name === name && x.type === "Case");
+      return c ? {
+        ...c,
+        price: CASE_PRICES[name],
+        contains: Array.isArray(c.contains) ? c.contains : [],
+        contains_rare: Array.isArray(c.contains_rare) ? c.contains_rare : []
+      } : null;
+    }).filter(Boolean);
+
+    if(loaded.length){
+      for(const fallback of FALLBACK_CASES){
+        if(loaded.length >= 5) break;
+        if(!loaded.some(c => c.name === fallback.name)) loaded.push({...fallback});
+      }
+      cases = loaded;
+      const previousName = selectedCase?.name;
+      renderCases();
+      selectCase(cases.find(c => c.name === previousName) || cases[0]);
+      $("apiStatus").textContent = "● Каталог CS2 загружен · реальные предметы и изображения";
+      $("apiStatus").className = "api-status ok";
+    } else {
+      throw new Error("Популярные кейсы не найдены в API");
+    }
+  }catch(error){
+    console.warn("API недоступен, продолжаем на резервном каталоге:", error);
+    $("apiStatus").textContent = "● Автономный режим · резервный каталог уже работает";
+    $("apiStatus").className = "api-status warn";
+  }
+}
+function renderCases(){
+  const root=$("cases");root.replaceChildren();
+  cases.forEach((c,index)=>{
+    const card=document.createElement("div");card.className="case-card";card.dataset.index=index;
+    const tag=document.createElement("span");tag.className="tag";tag.textContent=index===0?"POPULAR":"CASE";
+    const img=document.createElement("img");setImage(img,imageUrl(c),c.name);
+    const title=document.createElement("h3");title.textContent=c.name;
+    const price=document.createElement("p");price.textContent=money(c.price);
+    card.append(tag,img,title,price);
+    card.addEventListener("click",()=>selectCase(c));
+    root.appendChild(card);
+  });
+}
+function selectCase(c){
+  if(spinning)return;
+  selectedCase=c;
+  $("selectedName").textContent=c.name;
+  $("selectedPrice").textContent="Стоимость открытия: "+money(c.price);
+  [...document.querySelectorAll(".case-card")].forEach(card=>card.classList.toggle("active",Number(card.dataset.index)===cases.indexOf(c)));
+  $("result").classList.remove("show");
+  renderPreview();
+}
+function rarityOf(item){
+  if(!item)return "blue";
+  const r=item.rarity||{};
+  const n=((typeof r==="string"?r:r.name||"")+" "+(r.id||"")).toLowerCase();
+  const c=(r.color||"").toLowerCase();
+  if(n.includes("extraordinary")||n.includes("special")||n.includes("gold")||n.includes("contraband")||c==="#ffd700"||c==="#cf6a32")return "gold";
+  if(n.includes("covert")||n.includes("secret")||c==="#eb4b4b")return "red";
+  if(n.includes("classified")||c==="#d32ce6"||c==="#e45de7")return "pink";
+  if(n.includes("restricted")||c==="#8847ff")return "purple";
+  return "blue";
+}
+function rarityInfo(id){return ODDS.find(x=>x.id===id)||ODDS[0];}
+function chooseRarity(){
+  let roll=Math.random()*100,acc=0;
+  for(const r of ODDS){acc+=r.chance;if(roll<acc)return r.id;}
+  return "blue";
+}
+function randomWear(){
+  const w=WEARS[Math.floor(Math.random()*WEARS.length)];
+  return {...w,float:w.min+Math.random()*(w.max-w.min)};
+}
+function poolFor(c,rarity){
+  if(rarity==="gold")return c.contains_rare||[];
+  return (c.contains||[]).filter(item=>rarityOf(item)===rarity);
+}
+function fallbackItem(rarity){
+  const samples={
+    blue:["AK-47 | Elite Build","M4A4 | Magnesium","Glock-18 | High Beam","MP9 | Modest Threat"],
+    purple:["AWP | PAW","USP-S | Cortex","MAC-10 | Disco Tech"],
+    pink:["M4A1-S | Decimator","AK-47 | Neon Revolution","Desert Eagle | Code Red"],
+    red:["AK-47 | The Empress","AWP | Neo-Noir","M4A4 | Howl"],
+    gold:["★ Karambit","★ Butterfly Knife","★ Specialist Gloves"]
+  };
+  const names=samples[rarity]||samples.blue;
+  return {name:names[Math.floor(Math.random()*names.length)],image:""};
+}
+function getDrop(c){
+  const rarity=chooseRarity();
+  const pool=poolFor(c,rarity);
+  const item=pool.length?pool[Math.floor(Math.random()*pool.length)]:fallbackItem(rarity);
+  const wear=randomWear();
+  const stattrak=rarity!=="gold" && Math.random()<.10;
+  const ranges={blue:[3,12],purple:[10,35],pink:[30,100],red:[100,450],gold:[250,1500]};
+  const mult={FN:1.7,MW:1.3,FT:1,WW:.8,BS:.65};
+  let price=ranges[rarity][0]+Math.random()*(ranges[rarity][1]-ranges[rarity][0]);
+  price*=mult[wear.short];
+  if(stattrak)price*=1.6;
+  const info=rarityInfo(rarity);
+  return {
+    uid:(window.crypto && typeof window.crypto.randomUUID==="function"
+      ? window.crypto.randomUUID()
+      : String(Date.now())+"-"+Math.random().toString(16).slice(2)),
+    name:item.name||"Unknown Skin",image:imageUrl(item),rarity,rarityName:info.name,color:info.color,
+    wear:wear.short,wearName:wear.name,float:wear.float,stattrak,
+    price:Number(price.toFixed(2)),created:Date.now()
+  };
+}
+function createSkinCard(item){
+  const card=document.createElement("div");card.className="skin-card";
+  const img=document.createElement("img");setImage(img,item.image,item.name);
+  const name=document.createElement("div");name.className="skin-name";
+  name.textContent=(item.stattrak?"StatTrak™ ":"")+item.name;
+  const line=document.createElement("div");line.className="rarity-line";line.style.background=item.color;
+  card.append(img,name,line);return card;
+}
+function renderPreview(){
+  const track=$("roulette");track.replaceChildren();
+  for(let i=0;i<12;i++)track.appendChild(createSkinCard(getDrop(selectedCase)));
+  track.style.transition="none";track.style.transform="translate3d(0,0,0)";
+}
+function makeRoulette(winner){
+  const track=$("roulette");track.replaceChildren();
+  const total=72,winnerIndex=57;
+  for(let i=0;i<total;i++)track.appendChild(createSkinCard(i===winnerIndex?winner:getDrop(selectedCase)));
+  track.style.transition="none";track.style.transform="translate3d(0,0,0)";
+  track.classList.remove("spinning");
+  // Измеряем после вставки карточек, поэтому центрирование корректно и на мобильном.
+  void track.offsetWidth;
+  const card=track.children[winnerIndex];
+  const wrap=track.parentElement;
+  const cardRect=card.getBoundingClientRect();
+  const trackRect=track.getBoundingClientRect();
+  const centerInTrack=(cardRect.left-trackRect.left)+cardRect.width/2;
+  return Math.max(0,centerInTrack-wrap.clientWidth/2);
+}
+function initAudio(){
+  if(!audioContext){
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(Ctx)audioContext=new Ctx();
+  }
+  if(audioContext?.state==="suspended")audioContext.resume();
+}
+function tone(freq=600,duration=.035,volume=.025,type="square"){
+  if(!audioContext)return;
+  const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+  osc.type=type;osc.frequency.value=freq;
+  gain.gain.setValueAtTime(volume,audioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);
+  osc.connect(gain);gain.connect(audioContext.destination);
+  osc.start();osc.stop(audioContext.currentTime+duration);
+}
+function tickSound(){tone(620+Math.random()*180,.025,.018,"square");}
+function winSound(rarity){
+  if(rarity==="gold"){tone(850,.2,.07,"sine");setTimeout(()=>tone(1150,.25,.07,"sine"),140);setTimeout(()=>tone(1450,.35,.07,"sine"),290);}
+  else if(rarity==="red"){tone(650,.18,.06);setTimeout(()=>tone(950,.25,.06),150);}
+  else{tone(520,.18,.05);setTimeout(()=>tone(740,.2,.05),120);}
+}
+function spinSingle(winner){
+  return new Promise(resolve=>{
+    const track=$("roulette");
+    const target=makeRoulette(winner);
+    const duration=8200;
+    let finished=false,tickTimer=null;
+    let startedAt=0;
+    const finish=()=>{
+      if(finished)return;
+      finished=true;
+      clearTimeout(fallbackTimer);
+      clearTimeout(tickTimer);
+      track.removeEventListener("transitionend",onEnd);
+      track.classList.remove("spinning");
+      showResult(winner);
+      winSound(winner.rarity);
+      state.inventory.unshift(winner);
+      state.opened++;
+      renderInventory();
+      resolve();
+    };
+    const onEnd=e=>{
+      if(e.target===track&&e.propertyName==="transform")finish();
+    };
+    const scheduleTick=()=>{
+      if(finished)return;
+      tickSound();
+      const elapsed=performance.now()-startedAt;
+      const p=Math.min(1,elapsed/duration);
+      // Интервалы увеличиваются по мере замедления анимации.
+      const delay=55+Math.pow(p,2.4)*420;
+      tickTimer=setTimeout(scheduleTick,delay);
+    };
+    track.addEventListener("transitionend",onEnd);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      startedAt=performance.now();
+      scheduleTick();
+      track.classList.add("spinning");
+      track.style.transition=`transform ${duration}ms cubic-bezier(0.08, 0.72, 0.08, 1)`;
+      track.style.transform=`translate3d(-${target}px,0,0)`;
+    }));
+    const fallbackTimer=setTimeout(finish,duration+700);
+  });
+}
+function showResult(item){
+  const img=$("resultImage");img.style.display="inline-block";
+  // Сброс обработчика ошибки для повторного использования картинки результата.
+  img.onerror=null;setImage(img,item.image,item.name);
+  $("resultName").textContent=(item.stattrak?"StatTrak™ ":"")+item.name;
+  const label=document.createElement("span");label.className="rarity-label";
+  label.textContent=item.rarityName;label.style.color=item.color;label.style.background=item.color+"30";
+  $("resultRarity").replaceChildren(label);
+  $("resultWear").textContent=item.wearName+" · Float: "+item.float.toFixed(5);
+  $("resultPrice").textContent=money(item.price);
+  $("result").classList.remove("show");void $("result").offsetWidth;$("result").classList.add("show");
+}
+async function openCase(){
+  if(spinning)return;
+  if(!selectedCase){showToast("Подожди загрузки кейсов и выбери кейс.");return;}
+  initAudio();
+  const quantity=Number($("quantity").value)||1;
+  const cost=selectedCase.price*quantity;
+  if(state.balance<cost){showToast("Недостаточно средств!");return;}
+  state.balance-=cost;updateBalance();
+  spinning=true;$("openBtn").disabled=true;$("openBtn").textContent="ОТКРЫВАЕМ…";
+  $("result").classList.remove("show");
+  try{
+    for(let i=0;i<quantity;i++){
+      const drop=getDrop(selectedCase);
+      await spinSingle(drop);
+      if(i<quantity-1)await new Promise(r=>setTimeout(r,350));
+    }
+    showToast("Открытие завершено!");
+  }catch(error){console.error(error);showToast("Не удалось завершить открытие.");}
+  finally{
+    spinning=false;$("openBtn").disabled=false;$("openBtn").textContent="ОТКРЫТЬ КЕЙС";
+    updateBalance();renderInventory();
+  }
+}
+function renderInventory(){
+  const root=$("inventory");root.replaceChildren();
+  let items=[...state.inventory],sort=$("sort").value;
+  if(sort==="price")items.sort((a,b)=>b.price-a.price);
+  else if(sort==="rarity")items.sort((a,b)=>RANK[b.rarity]-RANK[a.rarity]);
+  else items.sort((a,b)=>b.created-a.created);
+  if(!items.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="Инвентарь пуст. Открой первый кейс!";root.appendChild(empty);}
+  for(const item of items){
+    const card=document.createElement("div");card.className="inventory-card";card.style.borderBottom="3px solid "+item.color;
+    const img=document.createElement("img");setImage(img,item.image,item.name);
+    const title=document.createElement("h4");title.textContent=(item.stattrak?"StatTrak™ ":"")+item.name;
+    const wear=document.createElement("div");wear.className="wear";wear.textContent=item.wear+" · "+Number(item.float).toFixed(4);
+    const price=document.createElement("div");price.className="price";price.textContent=money(item.price);
+    const sell=document.createElement("button");sell.textContent="Продать";sell.addEventListener("click",()=>sellItem(item.uid));
+    card.append(img,title,wear,price,sell);root.appendChild(card);
+  }
+  updateBalance();
+}
+function sellItem(uid){
+  const index=state.inventory.findIndex(x=>x.uid===uid);if(index<0)return;
+  const item=state.inventory[index];state.balance+=item.price;state.inventory.splice(index,1);
+  renderInventory();showToast("Продано за "+money(item.price));
+}
+function sellAll(){
+  if(!state.inventory.length){showToast("Инвентарь пуст!");return;}
+  const total=state.inventory.reduce((s,x)=>s+x.price,0);
+  state.balance+=total;state.inventory=[];renderInventory();showToast("Все предметы проданы: "+money(total));
+}
+function addMoney(){state.balance+=50;updateBalance();showToast("+50$ добавлено на баланс");}
+function showToast(message){
+  const el=$("toast");el.textContent=message;el.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2400);
+}
+function setup(){
+  for(let i=1;i<=10;i++){
+    const option=document.createElement("option");option.value=i;
+    option.textContent=i+" "+(i===1?"кейс":i<5?"кейса":"кейсов");
+    $("quantity").appendChild(option);
+  }
+  $("addMoney").addEventListener("click",addMoney);
+  $("openBtn").addEventListener("click",openCase);
+  $("sellAll").addEventListener("click",sellAll);
+  $("sort").addEventListener("change",renderInventory);
+  updateBalance();renderInventory();
+  // Отрисовка резервного каталога выполняется синхронно, API обновит его позже.
+  cases = FALLBACK_CASES.map(c => ({...c}));
+  renderCases();
+  selectCase(cases[0]);
+  loadDatabase();
+}
+setup();
+</script>
+</body>
+</html>
